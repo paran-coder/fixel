@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111318" />
+  <meta name="description" content="브라우저에서 바로 사용하는 무료 이미지 편집기" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FIXEL Free — 브라우저 기반 무료 이미지 편집기" />
+  <meta property="og:description" content="배경 제거, 이미지 보정, 워터마크, 일괄 편집을 브라우저에서 무료로 사용하세요." />
+  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="FIXEL Free 브라우저 기반 무료 이미지 편집기" />
+  <meta property="og:locale" content="ko_KR" />
+
+  <!-- X / Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FIXEL Free — 브라우저 기반 무료 이미지 편집기" />
+  <meta name="twitter:description" content="배경 제거, 이미지 보정, 워터마크, 일괄 편집을 브라우저에서 무료로 사용하세요." />
+  <meta name="twitter:image" content="/og-image.png" />
+  <meta name="twitter:image:alt" content="FIXEL Free 브라우저 기반 무료 이미지 편집기" />
+  <title>FIXEL Free v5 — 이미지 편집기</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">F</div>
+      <div>
+        <strong>FIXEL Free</strong>
+        <span>로컬 이미지 편집기</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="autosaveStatus" class="autosave-status" title="브라우저 자동 저장 상태">자동 저장 대기</span>
+      <button id="recentProjectsBtn" class="secondary">최근 작업</button>
+      <button id="shortcutsBtn" class="icon-btn" title="키보드 단축키">⌨</button>
+      <label class="project-open-button secondary" title="FIXEL 프로젝트 열기">
+        프로젝트 열기
+        <input id="projectInput" type="file" accept=".fixel,application/json" hidden />
+      </label>
+      <button id="saveProjectBtn" class="secondary" disabled>프로젝트 저장</button>
+      <button id="batchBtn" class="secondary">일괄 변환</button>
+      <button id="undoBtn" class="icon-btn" title="실행 취소 (Ctrl/⌘+Z)" disabled>↶</button>
+      <button id="redoBtn" class="icon-btn" title="다시 실행 (Ctrl/⌘+Shift+Z)" disabled>↷</button>
+      <button id="compareBtn" class="secondary" disabled>원본 보기</button>
+      <button id="exportBtn" class="primary" disabled>내보내기</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar tools-panel">
+      <section>
+        <h2>파일</h2>
+        <label class="upload-button">
+          이미지 열기
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        </label>
+        <button id="resetOriginalBtn" disabled>원본으로 초기화</button>
+      </section>
+
+      <section>
+        <h2>빠른 편집</h2>
+        <div class="button-grid two">
+          <button id="rotateLeftBtn" disabled>↶ 90°</button>
+          <button id="rotateRightBtn" disabled>↷ 90°</button>
+          <button id="flipHBtn" disabled>↔ 좌우</button>
+          <button id="flipVBtn" disabled>↕ 상하</button>
+        </div>
+        <button id="cropModeBtn" disabled>크롭 영역 지정</button>
+        <div id="cropActions" class="inline-actions hidden">
+          <button id="applyCropBtn" class="primary">크롭 적용</button>
+          <button id="cancelCropBtn">취소</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>배경·지우기</h2>
+        <button id="aiBgBtn" class="ai-action" disabled>AI 인물 배경 제거</button>
+        <div id="aiProgressWrap" class="ai-progress hidden">
+          <progress id="aiProgress" max="100" value="0"></progress>
+          <span id="aiProgressText">모델 준비 중</span>
+        </div>
+        <p class="hint">첫 실행 때 무료 AI 모델을 내려받습니다. 인물 사진에 최적화되어 있으며 이미지는 외부로 전송되지 않습니다.</p>
+        <details class="edge-refine-panel">
+          <summary>배경 제거 가장자리 보정</summary>
+          <label class="range-row"><span>경계 강도</span><output id="edgeThresholdValue">50</output><input id="edgeThresholdRange" type="range" min="0" max="100" value="50" disabled /></label>
+          <label class="range-row"><span>부드러움</span><output id="edgeFeatherValue">2</output><input id="edgeFeatherRange" type="range" min="0" max="12" value="2" disabled /></label>
+          <button id="refineEdgeBtn" disabled>투명 경계 보정 적용</button>
+          <p class="hint">반투명 경계를 정리하고 가장자리를 부드럽게 만듭니다. AI 제거 이후 또는 투명 PNG에 사용할 수 있습니다.</p>
+        </details>
+        <button id="magicBgBtn" disabled>배경색 클릭 제거</button>
+        <label class="range-row">
+          <span>색상 허용치</span>
+          <output id="toleranceValue">42</output>
+          <input id="toleranceRange" type="range" min="5" max="120" value="42" disabled />
+        </label>
+        <div class="button-grid two">
+          <button id="eraserBtn" disabled>지우개</button>
+          <button id="restoreBtn" disabled>복원 브러시</button>
+        </div>
+        <label class="range-row">
+          <span>브러시 크기</span>
+          <output id="brushValue">36</output>
+          <input id="brushRange" type="range" min="4" max="240" value="36" disabled />
+        </label>
+        <p class="hint">복원 브러시는 현재 제거 세션을 시작하기 전의 픽셀을 되살립니다. 다른 변형 작업 후에는 복원 기준이 새로 설정됩니다.</p>
+      </section>
+
+      <section>
+        <h2>크기 변경</h2>
+        <div class="size-fields">
+          <label>가로<input id="widthInput" type="number" min="1" max="8192" disabled /></label>
+          <button id="lockRatioBtn" class="icon-btn active" title="비율 고정" disabled>🔗</button>
+          <label>세로<input id="heightInput" type="number" min="1" max="8192" disabled /></label>
+        </div>
+        <button id="resizeBtn" disabled>크기 적용</button>
+      </section>
+
+      <section>
+        <h2>캔버스·배경</h2>
+        <div class="compact-fields two">
+          <label>배경색<input id="canvasBgColor" type="color" value="#ffffff" disabled /></label>
+          <label>여백(px)<input id="canvasPaddingInput" type="number" min="0" max="2048" value="80" disabled /></label>
+        </div>
+        <div class="button-grid two">
+          <button id="applyBgBtn" disabled>배경색 적용</button>
+          <button id="addPaddingBtn" disabled>여백 추가</button>
+        </div>
+        <p class="hint">배경색 적용은 투명 영역을 채우고, 여백 추가는 이미지 사방에 같은 크기의 공간을 만듭니다.</p>
+      </section>
+    </aside>
+
+    <section class="workspace" id="dropZone">
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h1>이미지를 여기에 놓으세요</h1>
+        <p>JPG, PNG, WebP · 파일은 서버로 전송되지 않습니다.</p>
+        <label class="upload-button primary large">
+          이미지 선택
+          <input id="emptyFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        </label>
+      </div>
+
+      <div id="canvasStage" class="canvas-stage hidden">
+        <div id="checkerboard" class="checkerboard">
+          <canvas id="editorCanvas"></canvas>
+          <div id="cropOverlay" class="crop-overlay hidden"></div>
+          <div id="brushCursor" class="brush-cursor hidden"></div>
+        </div>
+      </div>
+
+      <div id="workspaceControls" class="workspace-controls hidden">
+        <button id="panToolBtn" class="icon-btn" title="캔버스 이동">✋</button>
+        <button id="zoomOutBtn" class="icon-btn" title="축소">−</button>
+        <button id="fitZoomBtn" class="secondary">화면 맞춤</button>
+        <button id="actualZoomBtn" class="secondary">100%</button>
+        <button id="zoomInBtn" class="icon-btn" title="확대">＋</button>
+        <output id="zoomValue">100%</output>
+      </div>
+
+      <div id="statusBar" class="status-bar hidden">
+        <span id="imageMeta">—</span>
+        <span id="toolStatus">준비됨</span>
+        <span id="privacyStatus">로컬 처리</span>
+      </div>
+    </section>
+
+    <aside class="sidebar adjustments-panel">
+      <section>
+        <div class="section-title-row">
+          <h2>기본 보정</h2>
+          <button id="resetAdjustBtn" class="text-btn" disabled>초기화</button>
+        </div>
+        <label class="range-row wide"><span>밝기</span><output id="brightnessValue">0</output><input id="brightness" data-adjustment type="range" min="-100" max="100" value="0" disabled /></label>
+        <label class="range-row wide"><span>대비</span><output id="contrastValue">0</output><input id="contrast" data-adjustment type="range" min="-100" max="100" value="0" disabled /></label>
+        <label class="range-row wide"><span>채도</span><output id="saturationValue">0</output><input id="saturation" data-adjustment type="range" min="-100" max="100" value="0" disabled /></label>
+        <label class="range-row wide"><span>색온도</span><output id="temperatureValue">0</output><input id="temperature" data-adjustment type="range" min="-100" max="100" value="0" disabled /></label>
+        <label class="range-row wide"><span>흐림</span><output id="blurValue">0</output><input id="blur" data-adjustment type="range" min="0" max="20" value="0" disabled /></label>
+        <div class="button-grid two auto-buttons">
+          <button id="autoContrastBtn" disabled>자동 대비</button>
+          <button id="autoWhiteBalanceBtn" disabled>화이트밸런스</button>
+        </div>
+        <p class="hint">자동 대비는 밝기 범위를 정리하고, 화이트밸런스는 전체 색 치우침을 중화합니다.</p>
+      </section>
+
+      <section>
+        <h2>효과</h2>
+        <div class="button-grid two">
+          <button id="grayscaleBtn" data-effect="grayscale" disabled>흑백</button>
+          <button id="sepiaBtn" data-effect="sepia" disabled>세피아</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>텍스트 워터마크</h2>
+        <textarea id="textInput" class="text-input" rows="2" maxlength="160" placeholder="표시할 텍스트" disabled></textarea>
+        <div class="compact-fields three">
+          <label>크기<input id="textSizeInput" type="number" min="8" max="400" value="48" disabled /></label>
+          <label>색상<input id="textColorInput" type="color" value="#ffffff" disabled /></label>
+          <label>굵기
+            <select id="textWeightSelect" disabled>
+              <option value="600">보통</option>
+              <option value="800">굵게</option>
+            </select>
+          </label>
+        </div>
+        <label class="range-row"><span>텍스트 투명도</span><output id="textOpacityValue">85</output><input id="textOpacityRange" type="range" min="10" max="100" value="85" disabled /></label>
+        <label class="select-stack">초기 위치
+          <select id="overlayPosition" disabled>
+            <option value="top-left">왼쪽 위</option>
+            <option value="top-right">오른쪽 위</option>
+            <option value="center">가운데</option>
+            <option value="bottom-left">왼쪽 아래</option>
+            <option value="bottom-right" selected>오른쪽 아래</option>
+          </select>
+        </label>
+        <button id="addTextBtn" disabled>텍스트 배치</button>
+
+        <div class="sub-divider"></div>
+        <label class="upload-button compact">
+          로고 이미지 선택
+          <input id="watermarkInput" type="file" accept="image/png,image/jpeg,image/webp" hidden disabled />
+        </label>
+        <p id="watermarkName" class="file-note">선택된 로고 없음</p>
+        <label class="range-row"><span>로고 너비</span><output id="watermarkScaleValue">18%</output><input id="watermarkScaleRange" type="range" min="4" max="60" value="18" disabled /></label>
+        <label class="range-row"><span>로고 투명도</span><output id="watermarkOpacityValue">75</output><input id="watermarkOpacityRange" type="range" min="10" max="100" value="75" disabled /></label>
+        <button id="addWatermarkBtn" disabled>로고 배치</button>
+        <div id="overlayDraftActions" class="inline-actions hidden">
+          <button id="applyOverlayBtn" class="primary">배치 확정</button>
+          <button id="cancelOverlayBtn">취소</button>
+        </div>
+        <p class="hint">배치 버튼을 누른 뒤 캔버스에서 직접 드래그하십시오. 확정할 때 현재 보정값과 함께 이미지에 고정됩니다.</p>
+      </section>
+
+      <section>
+        <div class="section-title-row">
+          <h2>편집 히스토리</h2>
+          <button id="clearHistoryBtn" class="text-btn" disabled>기록 비우기</button>
+        </div>
+        <div id="historyList" class="history-list"><p class="history-empty">아직 편집 기록이 없습니다.</p></div>
+        <p class="hint">항목을 누르면 해당 작업 직전 상태까지 되돌립니다. 최대 24단계를 보관합니다.</p>
+      </section>
+
+      <section>
+        <h2>내보내기 설정</h2>
+        <label class="select-stack">크기 프리셋
+          <select id="exportPresetSelect" disabled>
+            <option value="original">원본 크기</option>
+            <option value="1000x1000">상품 이미지 1000×1000</option>
+            <option value="1080x1080">Instagram 정사각형 1080×1080</option>
+            <option value="1080x1350">Instagram 세로 1080×1350</option>
+            <option value="1080x1920">스토리·릴스 1080×1920</option>
+            <option value="1200x628">광고·링크 1200×628</option>
+          </select>
+        </label>
+        <div id="exportFitOptions" class="compact-fields two hidden">
+          <label>맞춤 방식
+            <select id="exportFitSelect" disabled>
+              <option value="contain">전체 표시</option>
+              <option value="cover">영역 채우기</option>
+            </select>
+          </label>
+          <label>여백색<input id="exportBgColor" type="color" value="#ffffff" disabled /></label>
+        </div>
+        <label id="exportFillBgRow" class="checkbox-row hidden"><input id="exportFillBg" type="checkbox" disabled /> 빈 영역을 여백색으로 채우기</label>
+        <label class="select-row">형식
+          <select id="formatSelect" disabled>
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WebP</option>
+          </select>
+        </label>
+        <label id="qualityRow" class="range-row wide hidden"><span>품질</span><output id="qualityValue">92</output><input id="qualityRange" type="range" min="40" max="100" value="92" disabled /></label>
+        <label class="checkbox-row"><input id="stripMeta" type="checkbox" checked disabled /> 메타데이터 제거</label>
+        <p class="hint">브라우저 캔버스로 다시 저장하므로 위치 정보 등 원본 메타데이터가 포함되지 않습니다.</p>
+      </section>
+
+      <section class="privacy-card">
+        <strong>개인정보 보호</strong>
+        <p>모든 편집과 일괄 변환은 현재 브라우저에서 처리됩니다. 업로드한 이미지는 외부 서버로 전송되지 않습니다.</p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="batchDialog" class="batch-dialog">
+    <form method="dialog" class="dialog-card" id="batchForm">
+      <div class="dialog-head">
+        <div>
+          <h3>일괄 리사이즈·포맷 변환</h3>
+          <p>여러 이미지를 같은 규격으로 변환하고 ZIP 파일로 저장합니다.</p>
+        </div>
+        <button id="closeBatchBtn" type="button" class="icon-btn" value="cancel" aria-label="닫기">×</button>
+      </div>
+
+      <label class="batch-drop">
+        <strong>이미지 여러 장 선택</strong>
+        <span>JPG, PNG, WebP · 최대 50개</span>
+        <input id="batchFileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+      </label>
+      <div id="batchFileSummary" class="batch-summary">선택된 파일이 없습니다.</div>
+
+      <div class="dialog-grid two">
+        <label>최대 가로(px)<input id="batchWidthInput" type="number" min="1" max="8192" value="1600" /></label>
+        <label>최대 세로(px)<input id="batchHeightInput" type="number" min="1" max="8192" value="1600" /></label>
+      </div>
+      <p class="dialog-hint">원본 비율을 유지하며 지정한 영역 안에 맞춥니다. 작은 이미지는 확대하지 않습니다.</p>
+
+      <div class="dialog-grid two">
+        <label>파일 형식
+          <select id="batchFormatSelect">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </label>
+        <label id="batchQualityField">품질
+          <input id="batchQualityRange" type="range" min="40" max="100" value="88" />
+          <output id="batchQualityValue">88</output>
+        </label>
+      </div>
+
+      <details class="batch-watermark-panel">
+        <summary>일괄 워터마크 추가</summary>
+        <label class="checkbox-row batch-enable-row"><input id="batchWatermarkEnabled" type="checkbox" /> 워터마크 적용</label>
+        <div id="batchWatermarkControls" class="batch-watermark-controls muted-controls">
+          <div class="dialog-grid two">
+            <label>종류
+              <select id="batchWatermarkType">
+                <option value="text">텍스트</option>
+                <option value="logo">로고 이미지</option>
+              </select>
+            </label>
+            <label>위치
+              <select id="batchWatermarkPosition">
+                <option value="top-left">왼쪽 위</option>
+                <option value="top-right">오른쪽 위</option>
+                <option value="center">가운데</option>
+                <option value="bottom-left">왼쪽 아래</option>
+                <option value="bottom-right" selected>오른쪽 아래</option>
+              </select>
+            </label>
+          </div>
+          <div id="batchTextWatermarkFields">
+            <label>텍스트<input id="batchWatermarkText" type="text" maxlength="120" placeholder="© FIXEL" /></label>
+            <div class="dialog-grid two">
+              <label>글자 크기(짧은 변 %)<input id="batchTextScale" type="number" min="2" max="30" value="6" /></label>
+              <label>색상<input id="batchTextColor" type="color" value="#ffffff" /></label>
+            </div>
+          </div>
+          <div id="batchLogoWatermarkFields" class="hidden">
+            <label class="batch-drop compact-batch-drop">
+              <strong>로고 이미지 선택</strong>
+              <span>PNG, JPG, WebP</span>
+              <input id="batchWatermarkLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            </label>
+            <div id="batchWatermarkLogoName" class="batch-summary">선택된 로고가 없습니다.</div>
+            <label>로고 너비(결과 가로 %)<input id="batchLogoScale" type="number" min="3" max="60" value="18" /></label>
+          </div>
+          <label>투명도
+            <input id="batchWatermarkOpacity" type="range" min="10" max="100" value="75" />
+            <output id="batchWatermarkOpacityValue">75</output>
+          </label>
+        </div>
+      </details>
+
+      <div id="batchProgressWrap" class="progress-wrap hidden">
+        <progress id="batchProgress" max="100" value="0"></progress>
+        <span id="batchProgressText">준비 중</span>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="cancelBatchBtn" type="button" value="cancel">취소</button>
+        <button id="startBatchBtn" type="button" class="primary" disabled>ZIP 만들기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recentProjectsDialog" class="batch-dialog compact-dialog">
+    <form method="dialog" class="dialog-card">
+      <div class="dialog-head">
+        <div><h3>최근 자동 저장 작업</h3><p>이 브라우저에 저장된 최근 프로젝트입니다.</p></div>
+        <button id="closeRecentProjectsBtn" type="button" class="icon-btn" aria-label="닫기">×</button>
+      </div>
+      <div id="recentProjectsList" class="recent-projects-list"><p class="history-empty">저장된 작업을 불러오는 중입니다.</p></div>
+      <div class="dialog-actions">
+        <button id="clearRecentProjectsBtn" type="button">모두 삭제</button>
+        <button id="closeRecentProjectsBottomBtn" type="button" class="primary">닫기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="shortcutsDialog" class="batch-dialog compact-dialog">
+    <form method="dialog" class="dialog-card">
+      <div class="dialog-head">
+        <div><h3>키보드 단축키</h3><p>입력창을 편집 중일 때는 도구 단축키가 작동하지 않습니다.</p></div>
+        <button id="closeShortcutsBtn" type="button" class="icon-btn" aria-label="닫기">×</button>
+      </div>
+      <div class="shortcut-grid">
+        <kbd>Ctrl/⌘ + Z</kbd><span>실행 취소</span>
+        <kbd>Ctrl/⌘ + Shift + Z</kbd><span>다시 실행</span>
+        <kbd>Ctrl/⌘ + S</kbd><span>프로젝트 저장</span>
+        <kbd>Ctrl/⌘ + E</kbd><span>이미지 내보내기</span>
+        <kbd>C</kbd><span>크롭 도구</span>
+        <kbd>E</kbd><span>지우개</span>
+        <kbd>R</kbd><span>복원 브러시</span>
+        <kbd>B</kbd><span>배경색 클릭 제거</span>
+        <kbd>V</kbd><span>캔버스 이동</span>
+        <kbd>0 / 1</kbd><span>화면 맞춤 / 100%</span>
+        <kbd>+ / −</kbd><span>확대 / 축소</span>
+      </div>
+      <div class="dialog-actions"><button id="closeShortcutsBottomBtn" type="button" class="primary">닫기</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

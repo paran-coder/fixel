@@ -1,0 +1,10 @@
+{
+  "name": "FIXEL Free 이미지 편집기",
+  "short_name": "FIXEL Free",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#111318",
+  "lang": "ko",
+  "icons": []
+}
