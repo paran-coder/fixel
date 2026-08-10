@@ -1,5 +1,22 @@
 # 변경 기록
 
+## v5.0.1 — 2026-08-10
+
+### 수정
+
+- 큰 세로 이미지를 열 때 중앙 캔버스가 Grid 최소 높이를 확장해 좌·우 패널 스크롤이 사라지는 문제 수정
+- `.app-shell`, `.workspace`, `.sidebar`, `.canvas-stage`의 최소 크기와 overflow 경계를 명시
+- workspace의 가변 행을 `minmax(0, 1fr)`로 변경해 원본 캔버스 크기와 편집기 레이아웃 크기를 분리
+- 동적 viewport 단위(`100dvh`) 지원 추가
+- 서비스 워커 캐시를 `fixel-free-v5.0.1`로 갱신
+
+### 검증
+
+- 1124×4096 캔버스 조건에서 패치 전 sidebar 높이 4267px / 스크롤 불가 재현
+- 패치 후 sidebar 높이 697px 유지 및 좌·우 `scrollTop=500` 정상 이동 확인
+- 패치 후 중앙 canvas-stage가 606px viewport 안에서 4176px 콘텐츠를 독립 스크롤하는 것 확인
+- body 높이가 761px viewport와 동일하게 유지되는 것 확인
+
 ## v5.0.0 — 2026-07-18
 
 ### 추가

@@ -1,3 +1,35 @@
+# FIXEL Free v5.0.1 검증 보고서
+
+검증일: 2026-08-10  
+검증 환경: Chromium Headless, 큰 캔버스 레이아웃 회귀 테스트
+
+## v5.0.1 핵심 레이아웃 검증
+
+| 항목 | 패치 전 | 패치 후 |
+|---|---:|---:|
+| viewport 높이 | 761px | 761px |
+| app-shell 높이 | 697px | 697px |
+| body scrollHeight | 4331px | 761px |
+| 좌측 sidebar 높이 | 4267px | 697px |
+| 좌측 sidebar scrollTop 설정값 | 0 | 500 |
+| 우측 sidebar 높이 | 4267px | 697px |
+| 우측 sidebar scrollTop 설정값 | 0 | 500 |
+| workspace 높이 | 4267px | 697px |
+| canvas-stage 높이 | 4176px | 606px |
+| canvas-stage scrollHeight | 4176px | 4176px |
+
+테스트 캔버스는 `1124×4096`으로 설정했습니다. 패치 후 원본 캔버스 높이는 중앙 영역의 내부 scrollHeight로만 유지되고, 좌·우 사이드바 및 전체 페이지 높이를 확장하지 않았습니다.
+
+## 정적 검사
+
+- `app.js`: Node.js 문법 검사
+- `ai-bg.js`: Node.js 문법 검사
+- `sw.js`: Node.js 문법 검사
+- `manifest.json`: JSON 파싱 검사
+- `vercel.json`: JSON 파싱 검사
+
+---
+
 # FIXEL Free v5 검증 보고서
 
 검증일: 2026-07-18  
