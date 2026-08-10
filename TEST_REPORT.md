@@ -1,3 +1,36 @@
+# FIXEL Free v5.2.0 검증 보고서
+
+검증일: 2026-08-10  
+검증 환경: Chromium Headless, 1440×900 viewport, 1800×3000 PNG
+
+## 캔버스 탐색 검증
+
+| 항목 | 결과 | 측정/확인 |
+|---|---|---|
+| 기본 상태 직접 드래그 Pan | 통과 | scroll delta `+120 / +100` |
+| 일반 마우스 휠 줌 | 통과 | 보조키 없이 `100% → 120%` |
+| 포인터 중심 줌 X 오차 | 통과 | 원본 좌표 `-0.06px` |
+| 포인터 중심 줌 Y 오차 | 통과 | 원본 좌표 `+0.04px` |
+| `V` 이동 도구 Pan | 통과 | `+55 / +45` |
+| `V` 해제 후 기본 드래그 | 통과 | `+40 / +35` |
+| 크롭 우선순위 | 통과 | stage scroll 변화 0, selection 생성 |
+| 크롭 + Space 임시 Pan | 통과 | Pan 후 크롭 도구 유지 |
+| 지우개 회귀 | 통과 | alpha `255 → 0` |
+| 복원 브러시 회귀 | 통과 | alpha `0 → 255` |
+| 우측 패널 휠 | 통과 | 줌 `22% → 22%`, sidebar `120 → 340` |
+| Runtime/Console 오류 | 통과 | 0건 |
+
+## 정적 검사
+
+- `app.js`: Node.js 문법 검사 통과
+- `ai-bg.js`: Node.js 문법 검사 통과
+- `sw.js`: Node.js 문법 검사 통과
+- `manifest.json`: JSON 파싱 통과
+- `vercel.json`: JSON 파싱 통과
+- Open Graph `property="og:image"` 및 `og-image.png` 유지 확인
+
+---
+
 # FIXEL Free v5.0.2 검증 보고서
 
 검증일: 2026-08-10  
@@ -121,3 +154,22 @@
 UI 진행 상태, AI 결과 Blob 처리, 원본 알파 채널 합성, 가장자리 후처리는 로컬 모의 추론 모듈로 통합 검증했습니다.
 
 검증 환경의 외부 네트워크 정책 때문에 실제 CDN에서 Transformers.js를 가져오고 Hugging Face Hub에서 MODNet 모델을 내려받는 전체 경로는 자동 브라우저 테스트에서 실행하지 못했습니다.
+
+
+## v5.2.0 캔버스 인터랙션 회귀 테스트
+
+테스트 환경: Chromium headless, 1440×900 viewport.
+
+- 작은 이미지: 240×160 PNG
+  - 기본 드래그 이동: X +120px / Y +80px 정확히 반영
+  - 휠 줌: 100% → 128%
+  - 포인터 앵커 오차: X 0.0px / Y 0.0px
+  - Alt + 휠: 128% → 149%
+- 우측 패널 위 휠: 캔버스 줌 149% 유지, 패널 scrollTop 100 → 400
+- 큰 이미지: 1800×3000 PNG, 100%
+  - V 이동 도구 Pan: X -80px / Y +120px 스크롤 이동 확인
+  - Space 임시 Pan 중 우측 패널 scrollTop 200 유지
+  - 크롭 오버레이 생성 정상
+- Runtime/Console 오류: 0건
+
+정적 검사: `node --check app.js`, `node --check sw.js` 통과.

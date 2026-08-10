@@ -1,3 +1,19 @@
+
+## v5.2.0 캔버스 내비게이션 작업 체크리스트
+
+- [x] 작업 시작 전 기존 v5.0.2 소스 보존
+- [x] context-notes.md / checklist.md / README.md / User manual.md 작업 범위 기록
+- [x] 일반 휠 확대/축소 구현
+- [x] 포인터 기준 줌 앵커 구현
+- [x] 기본 상태 직접 드래그 Pan 구현
+- [x] `V` Pan 회귀 테스트
+- [x] `Space + 드래그` 회귀 테스트
+- [x] 크롭·지우개·복원 브러시 충돌 테스트
+- [x] 큰 이미지에서 줌+Pan 테스트
+- [x] JavaScript 문법 검사
+- [x] Service Worker 캐시 버전 갱신
+- [x] 최종 ZIP 생성 및 무결성 검사
+
 # FIXEL Free 배포 및 운영 체크리스트
 
 이 문서는 GitHub 업로드, Vercel 배포, 공개 베타 전후 검증에 사용합니다.
@@ -258,4 +274,20 @@ git push -u origin main
 - [x] Runtime/Console 오류 0건
 - [x] app.js / ai-bg.js / sw.js 문법 검사
 - [x] manifest.json / vercel.json JSON 검사
-- [ ] 최종 ZIP 무결성 검사
+- [x] 최종 ZIP 무결성 검사
+
+
+## v5.2.0 검증
+
+- [x] 240×160 작은 이미지 초기 중앙 표시
+- [x] 작은 이미지 일반 드래그 자유 이동
+- [x] 일반 휠 부드러운 포인터 중심 줌
+- [x] Alt + 휠 미세 줌
+- [x] 포인터 앵커 오차 2px 이내
+- [x] 1800×3000 큰 이미지 스크롤 Pan 유지
+- [x] Space 임시 Pan에서 우측 패널 스크롤 위치 유지
+- [x] 크롭 도구 회귀 테스트
+- [x] 우측 패널 위 휠이 캔버스 줌을 변경하지 않음
+- [x] JavaScript 문법 검사
+- [x] 서비스 워커 캐시 v5.2.0
+- [x] OG 이미지 태그 유지

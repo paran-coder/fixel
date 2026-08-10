@@ -54,7 +54,12 @@
     zoom: 1,
     zoomMode: 'fit',
     panStart: null,
-    spacePanning: false
+    spacePanning: false,
+    freePanX: 0,
+    freePanY: 0,
+    zoomTarget: null,
+    zoomAnimationFrame: 0,
+    zoomAnchorClient: null
   };
 
   const imageControls = [
@@ -327,6 +332,34 @@
     scheduleAutosave();
   }
 
+  function checkerboardFitsAxis(axis) {
+    if (!state.hasImage) return true;
+    const stage = $('canvasStage');
+    const checkerboard = $('checkerboard');
+    const rect = checkerboard.getBoundingClientRect();
+    const size = axis === 'x' ? rect.width : rect.height;
+    const viewport = axis === 'x' ? stage.clientWidth : stage.clientHeight;
+    return size <= Math.max(1, viewport - 80);
+  }
+
+  function applyFreePanTransform() {
+    const checkerboard = $('checkerboard');
+    checkerboard.style.transform = `translate(${Math.round(state.freePanX * 100) / 100}px, ${Math.round(state.freePanY * 100) / 100}px)`;
+  }
+
+  function resetFreePan() {
+    state.freePanX = 0;
+    state.freePanY = 0;
+    applyFreePanTransform();
+  }
+
+  function cancelZoomAnimation() {
+    if (state.zoomAnimationFrame) cancelAnimationFrame(state.zoomAnimationFrame);
+    state.zoomAnimationFrame = 0;
+    state.zoomTarget = null;
+    state.zoomAnchorClient = null;
+  }
+
   function fitZoomScale() {
     if (!state.hasImage) return 1;
     const stage = $('canvasStage');
@@ -335,24 +368,61 @@
     return Math.max(0.05, Math.min(1, availableWidth / sourceCanvas.width, availableHeight / sourceCanvas.height));
   }
 
-  function applyZoom({ keepCenter = false } = {}) {
+  function applyZoom({ keepCenter = false, anchorClient = null } = {}) {
     if (!state.hasImage) return;
     const stage = $('canvasStage');
+    const checkerboard = $('checkerboard');
     const oldWidth = canvas.getBoundingClientRect().width || sourceCanvas.width;
     const oldHeight = canvas.getBoundingClientRect().height || sourceCanvas.height;
     const centerX = stage.scrollLeft + stage.clientWidth / 2;
     const centerY = stage.scrollTop + stage.clientHeight / 2;
+
+    let pointerAnchor = null;
+    if (anchorClient && oldWidth > 0 && oldHeight > 0) {
+      const oldRect = checkerboard.getBoundingClientRect();
+      if (oldRect.width > 0 && oldRect.height > 0) {
+        pointerAnchor = {
+          clientX: anchorClient.x,
+          clientY: anchorClient.y,
+          nx: Math.max(0, Math.min(1, (anchorClient.x - oldRect.left) / oldRect.width)),
+          ny: Math.max(0, Math.min(1, (anchorClient.y - oldRect.top) / oldRect.height))
+        };
+      }
+    }
+
     if (state.zoomMode === 'fit') state.zoom = fitZoomScale();
     state.zoom = Math.max(0.05, Math.min(4, state.zoom));
     const cssWidth = Math.max(1, Math.round(sourceCanvas.width * state.zoom));
     const cssHeight = Math.max(1, Math.round(sourceCanvas.height * state.zoom));
     canvas.style.width = `${cssWidth}px`;
     canvas.style.height = `${cssHeight}px`;
-    $('checkerboard').style.width = `${cssWidth}px`;
-    $('checkerboard').style.height = `${cssHeight}px`;
+    checkerboard.style.width = `${cssWidth}px`;
+    checkerboard.style.height = `${cssHeight}px`;
     $('zoomValue').textContent = `${Math.round(state.zoom * 100)}%`;
     $('fitZoomBtn').classList.toggle('active', state.zoomMode === 'fit');
-    if (keepCenter && oldWidth && oldHeight) {
+
+    if (pointerAnchor) {
+      // Keep the same source-image point under the mouse. Large canvases use
+      // native scrolling; canvases smaller than the viewport use a free Pan
+      // transform because scrollLeft/scrollTop cannot represent negative space.
+      let newRect = checkerboard.getBoundingClientRect();
+      let diffX = newRect.left + newRect.width * pointerAnchor.nx - pointerAnchor.clientX;
+      let diffY = newRect.top + newRect.height * pointerAnchor.ny - pointerAnchor.clientY;
+
+      if (checkerboardFitsAxis('x')) {
+        state.freePanX -= diffX;
+      } else {
+        if (state.freePanX) state.freePanX = 0;
+        stage.scrollLeft += diffX;
+      }
+      if (checkerboardFitsAxis('y')) {
+        state.freePanY -= diffY;
+      } else {
+        if (state.freePanY) state.freePanY = 0;
+        stage.scrollTop += diffY;
+      }
+      applyFreePanTransform();
+    } else if (keepCenter && oldWidth && oldHeight) {
       const ratioX = cssWidth / oldWidth;
       const ratioY = cssHeight / oldHeight;
       stage.scrollLeft = centerX * ratioX - stage.clientWidth / 2;
@@ -361,14 +431,43 @@
     if (state.crop) updateCropOverlay();
   }
 
-  function setZoom(value, mode = 'custom') {
+  function setZoom(value, mode = 'custom', options = {}) {
+    if (!options.fromAnimation) cancelZoomAnimation();
     state.zoomMode = mode;
     state.zoom = value;
-    applyZoom({ keepCenter: true });
+    applyZoom({ keepCenter: !options.anchorClient, anchorClient: options.anchorClient || null });
   }
 
-  function changeZoom(factor) {
-    setZoom(state.zoom * factor);
+  function changeZoom(factor, options = {}) {
+    setZoom(state.zoom * factor, 'custom', options);
+  }
+
+  function queueSmoothZoom(factor, anchorClient) {
+    state.zoomMode = 'custom';
+    state.zoomAnchorClient = anchorClient;
+    const base = state.zoomTarget ?? state.zoom;
+    state.zoomTarget = Math.max(0.05, Math.min(4, base * factor));
+    if (state.zoomAnimationFrame) return;
+
+    const tick = () => {
+      const target = state.zoomTarget ?? state.zoom;
+      const distance = target - state.zoom;
+      const next = Math.abs(distance) < 0.001
+        ? target
+        : state.zoom + distance * 0.32;
+      state.zoom = next;
+      applyZoom({ anchorClient: state.zoomAnchorClient });
+      if (Math.abs(target - state.zoom) < 0.001) {
+        state.zoom = target;
+        applyZoom({ anchorClient: state.zoomAnchorClient });
+        state.zoomAnimationFrame = 0;
+        state.zoomTarget = null;
+        state.zoomAnchorClient = null;
+        return;
+      }
+      state.zoomAnimationFrame = requestAnimationFrame(tick);
+    };
+    state.zoomAnimationFrame = requestAnimationFrame(tick);
   }
 
   function applyTemperature(targetCtx, w, h, amount) {
@@ -443,7 +542,8 @@
   }
 
   function isPanModeActive() {
-    return state.tool === 'pan' || state.spacePanning;
+    // With no editing tool selected, direct drag is the default canvas navigation.
+    return state.tool === null || state.tool === 'pan' || state.spacePanning;
   }
 
   function syncCanvasInteractionUI() {
@@ -478,7 +578,7 @@
     };
     $('toolStatus').textContent = state.spacePanning
       ? 'Space: 드래그해 캔버스를 이동하세요'
-      : labels[state.tool] || '준비됨';
+      : labels[state.tool] || (state.hasImage ? '드래그해 캔버스를 이동하세요' : '준비됨');
   }
 
   function snapshot() {
@@ -1889,7 +1989,7 @@
   $('panToolBtn').addEventListener('click', () => setTool('pan'));
   $('zoomOutBtn').addEventListener('click', () => changeZoom(0.8));
   $('zoomInBtn').addEventListener('click', () => changeZoom(1.25));
-  $('fitZoomBtn').addEventListener('click', () => setZoom(fitZoomScale(), 'fit'));
+  $('fitZoomBtn').addEventListener('click', () => { resetFreePan(); setZoom(fitZoomScale(), 'fit'); });
   $('actualZoomBtn').addEventListener('click', () => setZoom(1));
   $('applyCropBtn').addEventListener('click', applyCrop);
   $('cancelCropBtn').addEventListener('click', () => {
@@ -2050,7 +2150,9 @@
       x: event.clientX,
       y: event.clientY,
       left: canvasStage.scrollLeft,
-      top: canvasStage.scrollTop
+      top: canvasStage.scrollTop,
+      freeX: state.freePanX,
+      freeY: state.freePanY
     };
     canvasStage.setPointerCapture(event.pointerId);
     syncCanvasInteractionUI();
@@ -2077,8 +2179,21 @@
   canvasStage.addEventListener('pointermove', (event) => {
     if (!state.panStart || event.pointerId !== state.panStart.pointerId) return;
     event.preventDefault();
-    canvasStage.scrollLeft = state.panStart.left - (event.clientX - state.panStart.x);
-    canvasStage.scrollTop = state.panStart.top - (event.clientY - state.panStart.y);
+    const dx = event.clientX - state.panStart.x;
+    const dy = event.clientY - state.panStart.y;
+    if (checkerboardFitsAxis('x')) {
+      state.freePanX = state.panStart.freeX + dx;
+    } else {
+      state.freePanX = 0;
+      canvasStage.scrollLeft = state.panStart.left - dx;
+    }
+    if (checkerboardFitsAxis('y')) {
+      state.freePanY = state.panStart.freeY + dy;
+    } else {
+      state.freePanY = 0;
+      canvasStage.scrollTop = state.panStart.top - dy;
+    }
+    applyFreePanTransform();
   });
 
   canvasStage.addEventListener('pointerup', (event) => {
@@ -2228,9 +2343,18 @@
 
   // Keyboard shortcuts
   $('canvasStage').addEventListener('wheel', (event) => {
-    if (!state.hasImage || (!event.ctrlKey && !event.metaKey)) return;
+    if (!state.hasImage || dialogsOpen()) return;
     event.preventDefault();
-    changeZoom(event.deltaY < 0 ? 1.12 : 0.89);
+
+    // Plain wheel and Alt+wheel both zoom. Alt uses a slightly finer rate for
+    // precision work. Wheel bursts accumulate into a target value and ease
+    // toward it, producing a Photoshop-like continuous zoom feel.
+    const deltaUnit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvasStage.clientHeight : 1;
+    const pixelDelta = event.deltaY * deltaUnit;
+    const sensitivity = event.altKey ? 0.00085 : 0.00135;
+    const rawFactor = Math.exp(-pixelDelta * sensitivity);
+    const factor = Math.max(0.78, Math.min(1.28, rawFactor));
+    queueSmoothZoom(factor, { x: event.clientX, y: event.clientY });
   }, { passive: false });
   window.addEventListener('resize', () => {
     if (state.hasImage && state.zoomMode === 'fit') applyZoom();

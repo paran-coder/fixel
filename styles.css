@@ -447,3 +447,12 @@ h2 { font-size: 13px; letter-spacing: .02em; margin: 0 0 10px; color: #dce1eb; }
   .recent-project-thumb { width: 52px; height: 42px; }
   .recent-project-actions { grid-column: 1 / -1; justify-content: flex-end; }
 }
+
+/* v5.2.0: free pan for small canvases + smooth pointer-anchored zoom */
+.canvas-stage .checkerboard {
+  transform-origin: center center;
+  will-change: transform;
+}
+.canvas-stage.panning .checkerboard {
+  transition: none;
+}
