@@ -1,21 +1,34 @@
 # 변경 기록
 
+## v5.0.2 — 2026-08-10
+
+### 수정
+
+- Space 임시 캔버스 이동(Pan) 추가
+- Space 기본 스크롤로 우측 sidebar가 움직이던 문제 수정
+- Pan 입력 영역을 `editorCanvas`에서 `canvasStage` 전체로 확장
+- `V` 이동 도구와 Space 임시 이동을 동일한 포인터 캡처 엔진으로 통합
+- 비텍스트 컨트롤 포커스 상태에서도 Space Pan 동작
+- 텍스트 입력·select·contenteditable에서 Space 입력 예외 유지
+- 창 blur 시 임시 Pan 상태가 남지 않도록 종료 처리
+- Pan 커서와 touch-action 상태 개선
+- 서비스 워커 캐시 `fixel-free-v5.0.2` 적용
+
+### 검증
+
+- 1124×4096 이미지에서 Space+드래그, V 드래그 통과
+- 우측 sidebar scrollTop 유지 통과
+- 지우개·복원 브러시·크롭 회귀 테스트 통과
+- 브라우저 Runtime/Console 오류 0건
+
 ## v5.0.1 — 2026-08-10
 
 ### 수정
 
-- 큰 세로 이미지를 열 때 중앙 캔버스가 Grid 최소 높이를 확장해 좌·우 패널 스크롤이 사라지는 문제 수정
-- `.app-shell`, `.workspace`, `.sidebar`, `.canvas-stage`의 최소 크기와 overflow 경계를 명시
-- workspace의 가변 행을 `minmax(0, 1fr)`로 변경해 원본 캔버스 크기와 편집기 레이아웃 크기를 분리
-- 동적 viewport 단위(`100dvh`) 지원 추가
-- 서비스 워커 캐시를 `fixel-free-v5.0.1`로 갱신
-
-### 검증
-
-- 1124×4096 캔버스 조건에서 패치 전 sidebar 높이 4267px / 스크롤 불가 재현
-- 패치 후 sidebar 높이 697px 유지 및 좌·우 `scrollTop=500` 정상 이동 확인
-- 패치 후 중앙 canvas-stage가 606px viewport 안에서 4176px 콘텐츠를 독립 스크롤하는 것 확인
-- body 높이가 761px viewport와 동일하게 유지되는 것 확인
+- 큰 이미지 로드 시 좌·우 sidebar가 이미지 높이만큼 늘어나 스크롤이 사라지던 레이아웃 문제 수정
+- app shell viewport 높이 격리 및 sidebar 독립 스크롤 적용
+- workspace/Grid 최소 높이 처리와 canvas-stage 내부 스크롤 분리
+- 서비스 워커 캐시 `fixel-free-v5.0.1` 적용
 
 ## v5.0.0 — 2026-07-18
 

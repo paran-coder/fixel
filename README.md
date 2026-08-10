@@ -6,7 +6,7 @@
 
 ## 현재 상태
 
-- 버전: v5.0.1
+- 버전: v5.0.2
 - 배포 형태: 정적 웹앱
 - 권장 배포: GitHub + Vercel
 - 빌드 과정: 없음
@@ -71,7 +71,7 @@
 ## 프로젝트 구조
 
 ```text
-fixel-free-mvp/
+FIXEL-Free-v5.0.2/
 ├── index.html
 ├── styles.css
 ├── app.js
@@ -81,9 +81,9 @@ fixel-free-mvp/
 ├── vercel.json
 ├── og-image.png
 ├── README.md
-├── CONTEXT_NOTE.md
-├── CHECKLIST.md
-├── USER_MANUAL.md
+├── context-notes.md
+├── checklist.md
+├── User manual.md
 ├── CHANGELOG.md
 ├── TEST_REPORT.md
 └── THIRD_PARTY_NOTICES.md
@@ -214,9 +214,9 @@ Install Command: 비워두기
 
 ## 관련 문서
 
-- [프로젝트 컨텍스트 노트](./CONTEXT_NOTE.md)
-- [배포 및 운영 체크리스트](./CHECKLIST.md)
-- [사용자 매뉴얼](./USER_MANUAL.md)
+- [프로젝트 컨텍스트 노트](./context-notes.md)
+- [배포 및 운영 체크리스트](./checklist.md)
+- [사용자 매뉴얼](./User%20manual.md)
 - [변경 기록](./CHANGELOG.md)
 - [테스트 보고서](./TEST_REPORT.md)
 - [오픈소스 고지](./THIRD_PARTY_NOTICES.md)
@@ -234,10 +234,17 @@ Install Command: 비워두기
 현재 우선순위는 추가 기능 개발보다 공개 베타 배포와 실제 사용자 검증입니다.
 
 
-## v5.0.1 레이아웃 안정화
+## v5.0.1 레이아웃 패치
 
-- 큰 이미지 로드 시 좌/우 패널 스크롤이 사라지는 문제 수정
-- 앱 편집 영역을 viewport 높이에 고정
-- 좌/우 sidebar 독립 세로 스크롤
-- 중앙 canvas는 원본 해상도와 관계없이 workspace 내부에서만 스크롤
-- 서비스 워커 캐시 `fixel-free-v5.0.1` 적용
+- 큰 이미지 로드 시 좌/우 패널이 이미지 높이에 끌려가던 문제 수정
+- viewport 높이 고정, sidebar 독립 스크롤, canvas 레이아웃 격리
+
+## v5.0.2 캔버스 이동 패치
+
+- `V` 이동 도구: 중앙 작업 영역에서 드래그해 캔버스 이동
+- 다른 편집 도구 사용 중 `Space`를 누르는 동안 임시 손 도구 활성화
+- `Space + 드래그`: 중앙 캔버스만 이동
+- 우측 보정 패널의 슬라이더/숫자 컨트롤에 포커스가 남아 있어도 Space가 sidebar 스크롤로 전달되지 않음
+- 텍스트 입력·선택 상자에서는 Space의 기본 입력 동작 유지
+- Space 해제 후 크롭/지우개/복원 등 기존 선택 도구로 즉시 복귀
+

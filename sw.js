@@ -1,4 +1,4 @@
-const CACHE = 'fixel-free-v5.0.1';
+const CACHE = 'fixel-free-v5.0.2';
 const ASSETS = ['./', './index.html', './styles.css', './app.js',
   './ai-bg.js', './manifest.json',
   './og-image.png'];

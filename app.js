@@ -53,7 +53,8 @@
     aiRunning: false,
     zoom: 1,
     zoomMode: 'fit',
-    panStart: null
+    panStart: null,
+    spacePanning: false
   };
 
   const imageControls = [
@@ -438,9 +439,35 @@
     $('brushCursor').classList.toggle('hidden', state.tool !== 'eraser' && state.tool !== 'restore');
 
     if (state.tool !== 'crop') cancelCrop();
+    syncCanvasInteractionUI();
+  }
+
+  function isPanModeActive() {
+    return state.tool === 'pan' || state.spacePanning;
+  }
+
+  function syncCanvasInteractionUI() {
+    const stage = $('canvasStage');
     const brushTool = state.tool === 'eraser' || state.tool === 'restore';
-    if (state.tool === 'overlay' || state.tool === 'pan') canvas.style.cursor = 'grab';
-    else canvas.style.cursor = state.tool === 'magic-bg' || state.tool === 'crop' ? 'crosshair' : brushTool ? 'none' : 'default';
+    const isPanning = Boolean(state.panStart);
+
+    stage.classList.toggle('pan-mode', isPanModeActive());
+    stage.classList.toggle('panning', isPanning);
+
+    if (isPanning) {
+      canvas.style.cursor = 'grabbing';
+      stage.style.cursor = 'grabbing';
+    } else if (isPanModeActive()) {
+      canvas.style.cursor = 'grab';
+      stage.style.cursor = 'grab';
+    } else if (state.tool === 'overlay') {
+      canvas.style.cursor = 'grab';
+      stage.style.cursor = 'default';
+    } else {
+      canvas.style.cursor = state.tool === 'magic-bg' || state.tool === 'crop' ? 'crosshair' : brushTool ? 'none' : 'default';
+      stage.style.cursor = 'default';
+    }
+
     const labels = {
       'magic-bg': '제거할 배경색을 클릭하세요',
       eraser: '드래그해 투명하게 지우세요',
@@ -449,7 +476,9 @@
       pan: '드래그해 확대된 캔버스를 이동하세요',
       overlay: '워터마크를 드래그해 위치를 조정한 뒤 배치를 확정하세요'
     };
-    $('toolStatus').textContent = labels[state.tool] || '준비됨';
+    $('toolStatus').textContent = state.spacePanning
+      ? 'Space: 드래그해 캔버스를 이동하세요'
+      : labels[state.tool] || '준비됨';
   }
 
   function snapshot() {
@@ -2008,16 +2037,60 @@
   });
 
   // Canvas interactions
+  const canvasStage = $('canvasStage');
+
+  function beginCanvasPan(event) {
+    if (!state.hasImage || state.comparing || !isPanModeActive()) return false;
+    if (event.pointerType === 'mouse' && event.button !== 0) return false;
+
+    event.preventDefault();
+    event.stopPropagation();
+    state.panStart = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      left: canvasStage.scrollLeft,
+      top: canvasStage.scrollTop
+    };
+    canvasStage.setPointerCapture(event.pointerId);
+    syncCanvasInteractionUI();
+    return true;
+  }
+
+  function endCanvasPan(event) {
+    if (!state.panStart) return;
+    const pointerId = state.panStart.pointerId;
+    state.panStart = null;
+    try {
+      if (canvasStage.hasPointerCapture(pointerId)) canvasStage.releasePointerCapture(pointerId);
+    } catch (_) {
+      // Pointer capture may already be released by the browser.
+    }
+    syncCanvasInteractionUI();
+    if (event) event.preventDefault();
+  }
+
+  canvasStage.addEventListener('pointerdown', (event) => {
+    beginCanvasPan(event);
+  }, true);
+
+  canvasStage.addEventListener('pointermove', (event) => {
+    if (!state.panStart || event.pointerId !== state.panStart.pointerId) return;
+    event.preventDefault();
+    canvasStage.scrollLeft = state.panStart.left - (event.clientX - state.panStart.x);
+    canvasStage.scrollTop = state.panStart.top - (event.clientY - state.panStart.y);
+  });
+
+  canvasStage.addEventListener('pointerup', (event) => {
+    if (state.panStart && event.pointerId === state.panStart.pointerId) endCanvasPan(event);
+  });
+
+  canvasStage.addEventListener('pointercancel', (event) => {
+    if (state.panStart && event.pointerId === state.panStart.pointerId) endCanvasPan(event);
+  });
+
   canvas.addEventListener('pointerdown', (event) => {
     if (!state.hasImage || state.comparing) return;
-    if (state.tool === 'pan') {
-      const stage = $('canvasStage');
-      state.drawing = true;
-      state.panStart = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop };
-      canvas.style.cursor = 'grabbing';
-      canvas.setPointerCapture(event.pointerId);
-      return;
-    }
     const point = getCanvasPoint(event);
     if (state.tool === 'overlay' && state.overlayDraft) {
       if (!isPointInOverlay(point)) {
@@ -2057,12 +2130,6 @@
   canvas.addEventListener('pointermove', (event) => {
     updateBrushCursor(event);
     if (!state.drawing) return;
-    if (state.tool === 'pan' && state.panStart) {
-      const stage = $('canvasStage');
-      stage.scrollLeft = state.panStart.left - (event.clientX - state.panStart.x);
-      stage.scrollTop = state.panStart.top - (event.clientY - state.panStart.y);
-      return;
-    }
     const point = getCanvasPoint(event);
     if (state.tool === 'overlay' && state.overlayDraft && state.overlayDragOffset) {
       state.overlayDraft.x = point.x - state.overlayDragOffset.x;
@@ -2083,8 +2150,7 @@
     state.drawing = false;
     state.lastPoint = null;
     state.overlayDragOffset = null;
-    state.panStart = null;
-    if (state.tool === 'overlay' || state.tool === 'pan') canvas.style.cursor = 'grab';
+    syncCanvasInteractionUI();
     try {
       canvas.releasePointerCapture(event.pointerId);
     } catch (_) {
@@ -2096,8 +2162,7 @@
     state.drawing = false;
     state.lastPoint = null;
     state.overlayDragOffset = null;
-    state.panStart = null;
-    if (state.tool === 'overlay' || state.tool === 'pan') canvas.style.cursor = 'grab';
+    syncCanvasInteractionUI();
   });
   canvas.addEventListener('pointerleave', () => {
     if (!state.drawing) $('brushCursor').classList.add('hidden');
@@ -2171,10 +2236,35 @@
     if (state.hasImage && state.zoomMode === 'fit') applyZoom();
   });
 
+  function isTextEntryTarget(target) {
+    if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable) return true;
+    if (!(target instanceof HTMLInputElement)) return false;
+    const type = (target.type || 'text').toLowerCase();
+    return ['text', 'search', 'email', 'url', 'tel', 'password'].includes(type);
+  }
+
+  function dialogsOpen() {
+    return batchDialog.open || recentProjectsDialog.open || shortcutsDialog.open;
+  }
+
   window.addEventListener('keydown', (event) => {
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     const editable = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement || event.target?.isContentEditable;
+    const space = event.code === 'Space' || event.key === ' ';
+
+    // Space is the temporary hand tool. Handle it before the general editable guard
+    // so a previously focused range/number/button in a sidebar cannot scroll that panel.
+    if (space && !mod && state.hasImage && !dialogsOpen() && !isTextEntryTarget(event.target)) {
+      event.preventDefault();
+      if (!state.spacePanning) {
+        if (event.target instanceof HTMLElement && typeof event.target.blur === 'function') event.target.blur();
+        state.spacePanning = true;
+        syncCanvasInteractionUI();
+      }
+      return;
+    }
+
     if (mod && key === 'z') {
       event.preventDefault();
       event.shiftKey ? redo() : undo();
@@ -2195,7 +2285,7 @@
       if (state.hasImage) exportImage();
       return;
     }
-    if (editable || batchDialog.open || recentProjectsDialog.open || shortcutsDialog.open) return;
+    if (editable || dialogsOpen()) return;
     if (event.key === 'Escape') {
       setTool(null);
       return;
@@ -2210,6 +2300,21 @@
     else if (key === '1') setZoom(1);
     else if (event.key === '+' || event.key === '=') changeZoom(1.25);
     else if (event.key === '-' || event.key === '_') changeZoom(0.8);
+  });
+
+  window.addEventListener('keyup', (event) => {
+    const space = event.code === 'Space' || event.key === ' ';
+    if (!space || !state.spacePanning) return;
+    event.preventDefault();
+    state.spacePanning = false;
+    syncCanvasInteractionUI();
+  });
+
+  window.addEventListener('blur', () => {
+    if (!state.spacePanning && !state.panStart) return;
+    state.spacePanning = false;
+    if (state.panStart) endCanvasPan();
+    else syncCanvasInteractionUI();
   });
 
   window.addEventListener('resize', () => {

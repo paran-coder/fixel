@@ -1,3 +1,36 @@
+# FIXEL Free v5.0.2 검증 보고서
+
+검증일: 2026-08-10  
+검증 환경: Chromium 144 Headless, 1440×760 viewport, 1124×4096 PNG
+
+## 캔버스 이동 회귀 검증
+
+| 항목 | 결과 | 측정/확인 |
+|---|---|---|
+| 이미지 업로드 | 통과 | 1124×4096 |
+| 100% 확대 중앙 영역 | 통과 | client 845×595 / scroll 1204×4176 |
+| 우측 sidebar 스크롤 유지 | 통과 | `scrollTop 220 → 220` |
+| range 포커스 + Space | 통과 | sidebar 기본 스크롤 차단 |
+| Space+드래그 Pan | 통과 | `[160,900] → [280,1040]` |
+| V 이동 도구 Pan | 통과 | `[280,1040] → [190,940]` |
+| Space 해제 상태 복원 | 통과 | 임시 Pan 클래스 제거 |
+| textarea Space 입력 | 통과 | `A → A `, Pan 비활성 |
+| 지우개 | 통과 | alpha `255 → 0` |
+| 복원 브러시 | 통과 | alpha `0 → 255` |
+| 크롭 | 통과 | 110×90px selection |
+| 크롭 + Space 임시 Pan | 통과 | selection 유지, stage만 이동 |
+| Runtime/Console 오류 | 통과 | 0건 |
+
+## 정적 검사
+
+- `app.js`: Node.js 문법 검사 통과
+- `ai-bg.js`: Node.js 문법 검사 통과
+- `sw.js`: Node.js 문법 검사 통과
+- `manifest.json`: JSON 파싱 통과
+- `vercel.json`: JSON 파싱 통과
+
+---
+
 # FIXEL Free v5.0.1 검증 보고서
 
 검증일: 2026-08-10  

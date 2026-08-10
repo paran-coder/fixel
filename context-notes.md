@@ -265,3 +265,48 @@ Chromium 1700×900 계열 헤드리스 환경에서 동일 CSS/DOM 조건으로 
 - 확대·축소 상태 관리
 - AI 배경 제거 로직
 - 프로젝트 저장 형식
+
+
+## v5.0.2 캔버스 이동(Pan) 패치 — 2026-08-10
+
+### 문제
+- 이미지 로드 후 Space 키를 눌러도 임시 손 도구가 활성화되지 않았습니다.
+- 우측 보정 패널의 range/number 컨트롤 등에 포커스가 남아 있으면 Space 기본 동작이 패널 스크롤로 전달될 수 있었습니다.
+- Pan 시작 이벤트가 `editorCanvas`에만 연결되어 있어 캔버스 주변 `canvasStage` 영역에서는 이동을 시작할 수 없었습니다.
+
+### 원인
+- 기존 단축키 처리에는 `V` 이동 도구만 있고 `Space`에 대한 상태와 `preventDefault()`가 없었습니다.
+- Pan 포인터 캡처가 canvas 요소에만 묶여 있었습니다.
+
+### 수정
+- `state.spacePanning`을 추가해 Space를 누르는 동안만 임시 Pan 모드 활성화
+- `Space + 드래그`와 `V` 이동 도구가 동일한 `canvasStage` Pan 엔진을 사용
+- Pan 포인터 입력을 canvas가 아니라 `canvasStage` capture 단계에서 처리
+- Pan 중 `setPointerCapture()`를 사용해 빠른 드래그에서도 이동 유지
+- range/number/button 등 비텍스트 컨트롤에 포커스가 남아 있어도 Space 기본 스크롤을 차단하고 해당 컨트롤 포커스를 해제
+- textarea, text/search/email/url/tel/password input, select, contenteditable에서는 Space의 기본 입력 동작 유지
+- Space 해제 시 실제 선택된 도구를 변경하지 않고 상태·커서를 원래 도구로 복원
+- 창 포커스를 잃으면 Space/Pan 상태를 안전하게 종료
+- `.canvas-stage.pan-mode`에 `touch-action: none`, `user-select: none` 적용
+- 서비스 워커 캐시를 `fixel-free-v5.0.2`로 갱신
+
+### 브라우저 회귀 검증
+Chromium Headless 1440×760에서 1124×4096 테스트 이미지를 100% 확대해 검증했습니다.
+
+- canvasStage: client 845×595, scroll 1204×4176
+- 우측 sidebar: `scrollTop=220` + 밝기 슬라이더 포커스 상태에서 Space 입력 후에도 `scrollTop=220` 유지
+- Space+드래그: canvasStage `[160, 900] → [280, 1040]` 이동
+- V 이동 도구 드래그: `[280, 1040] → [190, 940]` 이동
+- 텍스트 입력 중 Space: `A` → `A ` 입력, Pan 모드 비활성 유지
+- 지우개 픽셀 alpha: `255 → 0`
+- 복원 브러시 alpha: `0 → 255`
+- 크롭 드래그: 110×90px 오버레이 생성
+- 크롭 도구 선택 상태에서 Space+드래그: 크롭 영역 유지 + canvasStage만 이동
+- 브라우저 Runtime/Console 오류: 0건
+
+### 변경하지 않은 영역
+- 이미지 픽셀 해상도
+- AI 배경 제거
+- 프로젝트 파일 형식
+- 자동 저장 데이터 구조
+- 좌·우 sidebar 독립 스크롤(v5.0.1)

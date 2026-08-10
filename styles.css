@@ -315,6 +315,12 @@ h2 { font-size: 13px; letter-spacing: .02em; margin: 0 0 10px; color: #dce1eb; }
 .workspace-controls output { min-width: 48px; color: var(--muted); font-size: 12px; text-align: right; }
 .workspace-controls .active { border-color: var(--accent); color: #fff; background: rgba(124,92,255,.18); }
 .canvas-stage { scroll-behavior: auto; overscroll-behavior: contain; }
+.canvas-stage.pan-mode { touch-action: none; user-select: none; }
+.canvas-stage.pan-mode .checkerboard,
+.canvas-stage.pan-mode #editorCanvas { cursor: grab; }
+.canvas-stage.panning,
+.canvas-stage.panning .checkerboard,
+.canvas-stage.panning #editorCanvas { cursor: grabbing; }
 .checkerboard { flex: none; }
 #editorCanvas { max-width: none; max-height: none; }
 
