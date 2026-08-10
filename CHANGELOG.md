@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.2.1 — 2026-08-10
+
+### Changed
+- 서비스워커 캐시 전략을 cache-first에서 network-first로 변경
+- 서비스워커 캐시 키를 `fixel-free-v5.2.1`로 갱신
+- `updateViaCache: 'none'` 및 즉시 `registration.update()` 적용
+- 새 버전 활성화 시 편집 중이 아니면 자동 1회 새로고침
+- 편집 중에는 자동 새로고침 대신 저장 후 새로고침 안내
+
+### Fixed
+- GitHub/Vercel 새 배포 후 이전 `app.js`/`styles.css`가 서비스워커 캐시에 남아 변경 사항이 바로 보이지 않던 문제 완화
+
 ## 5.2.0 — 2026-08-10
 
 ### Added

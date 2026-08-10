@@ -1,3 +1,19 @@
+# FIXEL Free v5.2.1 검증 보고서
+
+## 서비스워커 캐시 패치
+
+- `sw.js` 문법 검사 통과
+- `app.js` 문법 검사 통과
+- 캐시 키 `fixel-free-v5.2.1` 확인
+- 동일 출처 GET 요청에 network-first 적용 확인
+- 네트워크 실패 시 캐시 폴백 코드 확인
+- 서비스워커 등록에 `updateViaCache: 'none'` 적용 확인
+- 로드 직후 `registration.update()` 호출 확인
+- 편집 중 자동 새로고침 대신 안내 토스트 분기 확인
+- Node VM 모의 서비스워커 테스트 통과: 온라인 network-first / 오프라인 asset cache fallback / navigation index fallback
+
+---
+
 # FIXEL Free v5.2.0 검증 보고서
 
 검증일: 2026-08-10  

@@ -2450,6 +2450,28 @@
   openProjectDb().then(() => setAutosaveStatus('자동 저장 준비')).catch(() => setAutosaveStatus('자동 저장 미지원', 'error'));
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    window.addEventListener('load', async () => {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let refreshing = false;
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || refreshing) return;
+        if (state.hasImage) {
+          toast('새 버전이 준비되었습니다. 작업을 저장한 뒤 새로고침하세요.');
+          return;
+        }
+        refreshing = true;
+        location.reload();
+      });
+
+      try {
+        const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+        // Ask for an update immediately instead of waiting for the browser's
+        // normal service-worker update interval.
+        await registration.update();
+      } catch (error) {
+        console.warn('Service worker update failed', error);
+      }
+    });
   }
 })();
